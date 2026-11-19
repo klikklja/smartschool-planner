@@ -7,9 +7,16 @@
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "test": "npm run build && node --test tests/*.test.mjs",
-    "dev": "python3 -m http.server 5173 --directory public"
+    "dev": "python3 -m http.server 5173 --directory public",
+    "cf:whoami": "wrangler whoami",
+    "cf:projects": "wrangler pages project list",
+    "cf:deploy": "npm run build && wrangler pages deploy public --project-name smartschool-planner"
   },
   "devDependencies": {
-    "typescript": "^5.8.3"
+    "typescript": "^5.8.3",
+    "wrangler": "4.165.0"
+  },
+  "engines": {
+    "node": ">=22.12.0"
   }
 }
