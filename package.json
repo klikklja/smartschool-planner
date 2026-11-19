@@ -1,0 +1,15 @@
+{
+  "name": "smartschool-planner",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Бесплатный школьный планировщик для 7 класса",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "npm run build && node --test tests/*.test.mjs",
+    "dev": "python3 -m http.server 5173 --directory public"
+  },
+  "devDependencies": {
+    "typescript": "^5.8.3"
+  }
+}
