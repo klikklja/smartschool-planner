@@ -1,7 +1,7 @@
 import {
   type AppData, type SchoolTask, type Lesson, type Subject, type SchoolEvent,
   dateKey, dateShift, daysUntil, priority, rankedTasks, planTasks, getStats,
-  lessonConflict, defaultData, demoData, validateImport
+  lessonConflict, nextLessonDate, defaultData, demoData, validateImport
 } from './logic.js';
 
 type Page = 'home' | 'schedule' | 'tasks' | 'calendar' | 'assistant' | 'timer' | 'stats' | 'settings';
@@ -208,12 +208,12 @@ function renderHome(){
     </div>`;
 }
 function renderSchedule(){
-  return `<div class="page-intro"><div><h2>Расписание на неделю</h2><p>Выбирай предмет и время, добавляй и изменяй уроки — все записи сохраняются автоматически.</p></div>
+  return `<div class="page-intro"><div><h2>Расписание на неделю</h2><p>Добавляй и меняй уроки. Кнопка «Записать ДЗ» сразу выберет предмет и предложит дату следующего урока.</p></div>
     <div class="intro-actions"><button class="btn btn-outline" data-action="subject-add">＋ Добавить предмет</button><button class="btn btn-primary" data-action="lesson-add">＋ Добавить урок</button></div></div>
     <div class="schedule-grid">${dayNames.slice(0,6).map((day,i)=>{
       const lessons=data.lessons.filter(l=>l.weekday===i+1).sort((a,b)=>a.startTime.localeCompare(b.startTime));
       return `<section class="day-panel"><div class="day-head"><strong>${day}</strong><span>${lessons.length} ур.</span></div>
-        ${lessons.length?lessons.map(l=>`<button data-action="lesson-edit" data-id="${escapeHtml(l.id)}" class="schedule-lesson" style="--lesson:${escapeHtml(colorFor(l.subjectId))}"><small>${escapeHtml(l.startTime)} – ${escapeHtml(l.endTime)}</small><strong>${escapeHtml(titleFor(l.subjectId))}</strong><span>Изменить ↗</span></button>`).join(''):blank('Выходной или нет уроков')}
+        ${lessons.length?lessons.map(l=>`<div class="schedule-lesson" style="--lesson:${escapeHtml(colorFor(l.subjectId))}"><small>${escapeHtml(l.startTime)} – ${escapeHtml(l.endTime)}</small><strong>${escapeHtml(titleFor(l.subjectId))}</strong><div class="lesson-actions"><button type="button" class="lesson-action" data-action="lesson-edit" data-id="${escapeHtml(l.id)}" aria-label="Изменить урок ${escapeHtml(titleFor(l.subjectId))}">✎ Изменить</button><button type="button" class="lesson-action lesson-action-homework" data-action="lesson-homework" data-id="${escapeHtml(l.id)}" aria-label="Записать домашнее задание по предмету ${escapeHtml(titleFor(l.subjectId))}">＋ Записать ДЗ</button></div></div>`).join(''):blank('Выходной или нет уроков')}
         <button class="add-lesson" data-action="lesson-add" data-day="${i+1}">＋ Добавить</button>
       </section>`;
     }).join('')}</div>`;
@@ -351,14 +351,15 @@ function optionsSubjects(current:string,includeEmpty=false){
 function field(label:string,name:string,value:string,opts:{type?:string;min?:string;max?:string;maxLength?:number;required?:boolean;placeholder?:string}={}){
   return `<label class="form-field">${escapeHtml(label)}<input name="${name}" type="${opts.type??'text'}" value="${escapeHtml(value)}" ${opts.min?`min="${opts.min}"`:''} ${opts.max?`max="${opts.max}"`:''} ${opts.maxLength?`maxlength="${opts.maxLength}"`:''} ${opts.required?'required':''} ${opts.placeholder?`placeholder="${escapeHtml(opts.placeholder)}"`:''}></label>`;
 }
-function taskModal(task?:SchoolTask){
+function taskModal(task?:SchoolTask, preset?:{subjectId?:string;dueDate?:string}){
   if(!data.subjects.length){showToast('Сначала добавь предмет в настройках');navigate('settings');return;}
   createModal(task?'Изменить задание':'Новое домашнее задание',`
     ${field('Название задания','title',task?.title??'',{required:true,maxLength:160,placeholder:'Например: решить упражнения № 12–15'})}
-    <label class="form-field">Предмет<select name="subjectId" required>${optionsSubjects(task?.subjectId??data.subjects[0].id)}</select></label>
+    <label class="form-field">Предмет<select name="subjectId" required>${optionsSubjects(task?.subjectId??preset?.subjectId??data.subjects[0].id)}</select></label>
     <label class="form-field">Описание<textarea name="description" rows="3" maxlength="1200">${escapeHtml(task?.description??'')}</textarea></label>
-    <div class="form-two">${field('Срок сдачи','dueDate',task?.dueDate??dateShift(now(),1),{type:'date',required:true})}
+    <div class="form-two">${field('Сдать к дате','dueDate',task?.dueDate??preset?.dueDate??dateShift(now(),1),{type:'date',required:true})}
       ${field('Время (мин.)','estimatedMinutes',String(task?.estimatedMinutes??25),{type:'number',min:'5',max:'360',required:true})}</div>
+    ${!task&&preset?.subjectId&&preset?.dueDate?'<p class="form-hint">Дата предложена по расписанию. Проверь её: если урок перенесён, выбери правильный день.</p>':''}
     <label class="form-field">Сложность<select name="difficulty">${[['easy','Лёгкая'],['medium','Средняя'],['hard','Сложная']].map(([k,v])=>`<option value="${k}" ${task?.difficulty===k?'selected':''}>${v}</option>`).join('')}</select></label>
     ${task?`<label class="form-field">Статус<select name="status">${[['not_started','Не начато'],['in_progress','В работе'],['completed','Выполнено']].map(([k,v])=>`<option value="${k}" ${task.status===k?'selected':''}>${v}</option>`).join('')}</select></label>`:''}
    `,task?'Сохранить':'Добавить',fd=>{
@@ -429,9 +430,10 @@ function openDay(day:string){
   const body=`<p class="muted">${escapeHtml(localFormat(day,{weekday:'long',day:'numeric',month:'long',year:'numeric'}))}</p>
   <div class="day-modal-list"><strong>Домашние задания</strong>${tasks.length?tasks.map(t=>`<div class="day-modal-item">${subjectDot(t.subjectId)}${escapeHtml(t.title)} <small>${escapeHtml(taskStatusName(t.status))}</small></div>`).join(''):'<p>На эту дату заданий нет.</p>'}
     <strong>Школьные события</strong>${events.length?events.map(event=>`<div class="day-modal-item">${escapeHtml(event.title)}<small>${escapeHtml(event.type==='test'?'Контрольная':event.type==='quiz'?'Проверочная':'Событие')}</small></div>`).join(''):'<p>Нет событий.</p>'}</div>
-  <button class="btn btn-outline" type="button" id="day-new-event">＋ Добавить событие на этот день</button>`;
+  <div class="day-modal-actions"><button class="btn btn-outline" type="button" id="day-new-task">＋ Записать ДЗ на этот день</button><button class="btn btn-outline" type="button" id="day-new-event">＋ Добавить событие</button></div>`;
   createModal('События дня',body,'Закрыть',()=>modal?.close());
   modal?.querySelector('#day-new-event')?.addEventListener('click',()=>{modal?.close();setTimeout(()=>eventModal(undefined,day),0);});
+  modal?.querySelector('#day-new-task')?.addEventListener('click',()=>{modal?.close();setTimeout(()=>taskModal(undefined,{dueDate:day}),0);});
 }
 function changeTaskStatus(task:SchoolTask){
   const next=taskStatusNext(task.status);
@@ -509,6 +511,14 @@ document.addEventListener('click',event=>{
     case 'task-toggle':{const t=data.tasks.find(t=>t.id===idValue);if(t)changeTaskStatus(t);break;}
     case 'lesson-add':lessonModal(undefined,Number(target.dataset.day)||weekday(new Date()));break;
     case 'lesson-edit':lessonModal(data.lessons.find(t=>t.id===idValue));break;
+    case 'lesson-homework':{
+      const lesson=data.lessons.find(l=>l.id===idValue);
+      if(lesson) taskModal(undefined,{
+        subjectId:lesson.subjectId,
+        dueDate:nextLessonDate(lesson.subjectId,data.lessons,now())??dateShift(now(),1)
+      });
+      break;
+    }
     case 'subject-add':subjectModal();break;
     case 'subject-edit':subjectModal(data.subjects.find(s=>s.id===idValue));break;
     case 'event-add':eventModal();break;

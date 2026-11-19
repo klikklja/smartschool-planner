@@ -125,7 +125,12 @@ h1,h2,h3,p{margin-top:0}
 .schedule-lesson:hover{background:var(--soft)}
 .schedule-lesson small{color:var(--muted);font-size:10px}
 .schedule-lesson strong{font-size:12px}
-.schedule-lesson span{color:var(--purple);font-size:10px;opacity:.75}
+.lesson-actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:5px}
+.lesson-action{border:1px solid #e4dff8;border-radius:8px;background:var(--card);color:var(--purple);padding:7px 9px;font-size:11px;font-weight:750;line-height:1.25}
+.lesson-action:hover{background:var(--soft)}
+.lesson-action-homework{background:var(--soft);border-color:transparent}
+.form-hint{font-size:11px;color:var(--muted);margin:0 0 8px;line-height:1.55}
+.day-modal-actions{display:flex;flex-wrap:wrap;gap:8px}
 .add-lesson{background:transparent;border:1px dashed #d6d6e6;border-radius:9px;color:var(--purple);height:38px;width:100%;font-size:11px;font-weight:800}
 .add-lesson:hover{background:var(--soft)}
 .full-panel{padding:10px 25px}

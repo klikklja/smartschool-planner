@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   dateKey,dateShift,daysUntil,validDay,priority,rankedTasks,planTasks,
-  lessonConflict,defaultData,validateImport,getStats,demoData
+  lessonConflict,nextLessonDate,defaultData,validateImport,getStats,demoData
 } from '../public/assets/logic.js';
 
 const task=(id,dueDate,difficulty='medium',estimatedMinutes=25,status='not_started')=>({
@@ -39,6 +39,20 @@ test('в расписании ловим реальные пересечения
   assert.equal(lessonConflict({id:'l2',subjectId:'s',weekday:1,startTime:'09:00',endTime:'09:30'},[base]),true);
   assert.equal(lessonConflict({id:'l2',subjectId:'s',weekday:1,startTime:'09:15',endTime:'10:00'},[base]),false);
   assert.equal(lessonConflict({id:'l2',subjectId:'s',weekday:2,startTime:'08:30',endTime:'09:15'},[base]),false);
+});
+test('новое домашнее задание: ближайший следующий урок по предмету',()=>{
+  const lessons = [
+    {id:'l1',subjectId:'math',weekday:1,startTime:'08:30',endTime:'09:15'},
+    {id:'l2',subjectId:'math',weekday:4,startTime:'10:25',endTime:'11:10'},
+    {id:'l3',subjectId:'history',weekday:5,startTime:'08:30',endTime:'09:15'}
+  ];
+  assert.equal(nextLessonDate('math', lessons, '2026-11-19'), '2026-11-23'); // Чт -> Пн
+  assert.equal(nextLessonDate('math', lessons, '2026-11-23'), '2026-11-26'); // Пн -> Чт (не сегодня)
+  assert.equal(nextLessonDate('history', lessons, '2026-11-19'), '2026-11-20');
+  assert.equal(nextLessonDate('history', lessons, '2026-11-20'), '2026-11-27');
+  assert.equal(nextLessonDate('math', lessons, '2026-12-31'), '2027-01-04');
+  assert.equal(nextLessonDate('no-subject', lessons, '2026-11-19'), null);
+  assert.equal(nextLessonDate('math', lessons, '2026-02-30'), null);
 });
 test('импорт: проверка корректности структуры и даты',()=>{
   const data=demoData('2026-11-19');

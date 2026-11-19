@@ -142,6 +142,18 @@ export function getStats(data: AppData, today: string) {
     lastSeven
   };
 }
+/** Дата ближайшего следующего урока по предмету, начиная с завтрашнего дня.
+ * Не меняет расписание и позволяет вручную скорректировать предложенный срок ДЗ. */
+export function nextLessonDate(subjectId: string, lessons: Lesson[], today: string): string | null {
+  if (!subjectId || !validDay(today)) return null;
+  const weekdays = new Set(lessons.filter(l => l.subjectId === subjectId).map(l => l.weekday));
+  for (let shift = 1; shift <= 7; shift++) {
+    const candidate = dateShift(today, shift);
+    const day = new Date(`${candidate}T12:00:00Z`).getUTCDay() || 7;
+    if (weekdays.has(day)) return candidate;
+  }
+  return null;
+}
 export function lessonConflict(candidate: Lesson, lessons: Lesson[]): boolean {
   return lessons.some(lesson => lesson.id !== candidate.id && lesson.weekday === candidate.weekday &&
      candidate.startTime < lesson.endTime && candidate.endTime > lesson.startTime);

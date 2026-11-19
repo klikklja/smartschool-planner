@@ -68,14 +68,30 @@ with sync_playwright() as p:
             # Проверяем создание и редактирование урока через формы
             page.locator('[data-action=lesson-add]').first.click()
             page.locator('dialog select[name=weekday]').select_option('1')
+            page.locator('dialog select[name=subjectId]').select_option('rus')
             page.locator('dialog input[name=startTime]').fill('10:00')
             page.locator('dialog input[name=endTime]').fill('10:45')
             page.locator('dialog button[type=submit]').click()
             assert page.locator('.schedule-lesson').count()==1
-            page.locator('.schedule-lesson').first.click()
+            page.locator('[data-action="lesson-edit"]').first.click()
             page.locator('dialog input[name=endTime]').fill('10:50')
             page.locator('dialog button[type=submit]').click()
             assert '10:50' in page.locator('.schedule-lesson').first.inner_text()
+            # Запись ДЗ непосредственно из расписания: предмет выбран автоматически.
+            page.locator('[data-action="lesson-homework"]').first.click()
+            assert page.locator('dialog select[name=subjectId]').input_value() == 'rus'
+            assert page.locator('dialog input[name=dueDate]').input_value() != ''
+            assert 'Дата предложена по расписанию' in page.locator('dialog').inner_text()
+            page.locator('dialog input[name=title]').fill('Выучить правило из расписания')
+            page.locator('dialog button[type=submit]').click()
+            assert 'Задание добавлено' in page.locator('#toast').inner_text()
+            page.locator('a[href="#/calendar"]').first.click()
+            page.locator('.calendar-day').first.click()
+            page.locator('#day-new-task').click()
+            assert page.locator('dialog input[name=dueDate]').input_value() != ''
+            page.locator('dialog input[name=title]').fill('ДЗ с выбранного дня календаря')
+            page.locator('dialog button[type=submit]').click()
+            assert 'Задание добавлено' in page.locator('#toast').inner_text()
             page.locator('a[href="#/timer"]').first.click()
             page.wait_for_timeout(100)
             assert page.locator('#timer-count').inner_text().count(':')==1
