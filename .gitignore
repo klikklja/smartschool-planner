@@ -4,3 +4,8 @@ node_modules/
 *.log
 coverage/
 public/assets/
+
+# Cloudflare Wrangler local cache and credentials
+.wrangler/
+.dev.vars*
+.env.*
